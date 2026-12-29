@@ -1,0 +1,99 @@
+.ocr-mask {
+    background-color: rgba(0, 0, 0, 0.42);
+}
+
+.ocr-selection-border {
+    border: 2px solid #3584e4;
+    border-radius: 3px;
+    background-color: transparent;
+}
+
+.ocr-toolbar {
+    background-color: rgba(30, 30, 34, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    padding: 6px;
+    spacing: 4px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.ocr-toolbar-btn {
+    color: #f6f5f4;
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.ocr-toolbar-btn:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.ocr-toolbar-btn:checked {
+    background-color: rgba(53, 132, 228, 0.35);
+    border-color: rgba(98, 160, 234, 0.8);
+    color: #ffffff;
+}
+
+.ocr-toolbar-btn-content {
+    spacing: 6px;
+}
+
+.ocr-word-box {
+    background-color: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: 3px;
+}
+
+.ocr-word-box:hover {
+    background-color: rgba(98, 160, 234, 0.28);
+    border-color: rgba(98, 160, 234, 0.85);
+}
+
+.ocr-word-selected {
+    background-color: rgba(53, 132, 228, 0.44);
+    border: 1px solid #62a0ea;
+}
+
+.ocr-action-bar {
+    background-color: rgba(30, 30, 34, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 6px 10px;
+    spacing: 8px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.ocr-status-label {
+    color: #deddda;
+    font-size: 12px;
+    padding: 0 4px;
+}
+
+.ocr-primary-btn {
+    background-color: #3584e4;
+    color: #ffffff;
+    border-radius: 7px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.ocr-primary-btn:hover {
+    background-color: #62a0ea;
+}
+
+.ocr-secondary-btn {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #f6f5f4;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.ocr-secondary-btn:hover {
+    background-color: rgba(255, 255, 255, 0.18);
+}

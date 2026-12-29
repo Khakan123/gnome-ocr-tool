@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+venv/
+*.egg-info/
+extension/*/schemas/gschemas.compiled
+extension/*/backend/
+.DS_Store

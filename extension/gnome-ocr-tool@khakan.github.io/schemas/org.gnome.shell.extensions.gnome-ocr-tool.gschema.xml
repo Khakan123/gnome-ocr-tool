@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.gnome-ocr-tool" path="/org/gnome/shell/extensions/gnome-ocr-tool/">
+    <key name="shortcut" type="as">
+      <default>['&lt;Super&gt;&lt;Shift&gt;t']</default>
+      <summary>Activation shortcut</summary>
+      <description>Global keyboard shortcut to open the OCR selection overlay (default Super+Shift+T, matching PowerToys Text Extractor).</description>
+    </key>
+    <key name="default-mode" type="s">
+      <default>'default'</default>
+      <summary>Default text formatting mode</summary>
+      <description>One of: default, single_line, table.</description>
+    </key>
+    <key name="auto-close-on-copy" type="b">
+      <default>true</default>
+      <summary>Close overlay after copying</summary>
+      <description>Automatically dismiss the OCR overlay after copying text to the clipboard.</description>
+    </key>
+    <key name="screen-ai-dir" type="s">
+      <default>''</default>
+      <summary>Custom Chrome ScreenAI directory</summary>
+      <description>Optional explicit path to the directory containing libchromescreenai.so and model files.</description>
+    </key>
+  </schema>
+</schemalist>
