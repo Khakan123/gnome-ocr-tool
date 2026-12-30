@@ -283,8 +283,17 @@ export class OcrOverlay {
         }
 
         this._syncModeButtons();
-        this._container.add_child(this._toolbar);
-        this._positionToolbar();
+
+        const monitor = Main.layoutManager.primaryMonitor;
+        this._toolbarWrapper = new St.Bin({
+            x: monitor.x,
+            y: monitor.y + 18,
+            width: monitor.width,
+            x_align: Clutter.ActorAlign.CENTER,
+            reactive: false,
+            child: this._toolbar,
+        });
+        this._container.add_child(this._toolbarWrapper);
     }
 
     _makeToolbarButton(iconName, labelText, toggleMode, onClick) {
@@ -301,14 +310,6 @@ export class OcrOverlay {
         });
         btn.connect('clicked', onClick);
         return btn;
-    }
-
-    _positionToolbar() {
-        const monitor = Main.layoutManager.primaryMonitor;
-        const [, natW] = this._toolbar.get_preferred_width(-1);
-        const x = Math.round(monitor.x + (monitor.width - natW) / 2);
-        const y = monitor.y + 18;
-        this._toolbar.set_position(x, y);
     }
 
     _buildActionBar() {
@@ -362,6 +363,7 @@ export class OcrOverlay {
         if (!this._selection)
             return;
 
+        this._actionBar.ensure_style();
         const [, natW] = this._actionBar.get_preferred_width(-1);
         const [, natH] = this._actionBar.get_preferred_height(-1);
         const stageW = global.stage.width;
