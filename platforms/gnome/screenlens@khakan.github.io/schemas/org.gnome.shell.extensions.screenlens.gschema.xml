@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <schema id="org.gnome.shell.extensions.gnome-ocr-tool" path="/org/gnome/shell/extensions/gnome-ocr-tool/">
+  <schema id="org.gnome.shell.extensions.screenlens" path="/org/gnome/shell/extensions/screenlens/">
     <key name="shortcut" type="as">
       <default>['&lt;Super&gt;&lt;Shift&gt;t']</default>
       <summary>Activation shortcut</summary>
-      <description>Global keyboard shortcut to open the OCR selection overlay (default Super+Shift+T, matching PowerToys Text Extractor).</description>
+      <description>Global keyboard shortcut to open the ScreenLens OCR overlay (default Super+Shift+T).</description>
     </key>
     <key name="default-mode" type="s">
       <default>'default'</default>

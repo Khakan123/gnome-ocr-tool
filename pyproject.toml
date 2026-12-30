@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "screenlens"
+version = "0.2.0"
+description = "Cross-platform PowerToys Text Extractor-style screen OCR powered locally by Chrome ScreenAI"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+    "Pillow>=10.0.0",
+]
+
+[project.scripts]
+screenlens-ocr = "core.daemon:main"
+screenlens-setup = "core.setup_screen_ai:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["core"]

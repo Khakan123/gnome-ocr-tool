@@ -12,7 +12,7 @@ from .screen_ai import OcrLine
 
 
 def format_ocr_lines(lines: list[OcrLine], mode: str = "default") -> str:
-    """Format OCR lines according to the requested PowerToys-style mode."""
+    """Format OCR lines according to the requested mode."""
     non_empty = [ln for ln in lines if ln.text.strip()]
     if not non_empty:
         return ""
@@ -23,7 +23,6 @@ def format_ocr_lines(lines: list[OcrLine], mode: str = "default") -> str:
     if mode == "table":
         return _format_as_table(non_empty)
 
-    # Default mode: preserve line breaks, insert blank line between distinct blocks.
     parts: list[str] = []
     prev_block: int | None = None
     for ln in non_empty:

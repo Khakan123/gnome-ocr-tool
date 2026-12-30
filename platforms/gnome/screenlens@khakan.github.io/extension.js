@@ -11,7 +11,7 @@ import { OcrOverlay } from './overlay.js';
 
 const SHORTCUT_KEY = 'shortcut';
 
-export default class GnomeOcrToolExtension extends Extension {
+export default class ScreenLensExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
         this._ocrClient = new OcrClient(this.path, this._settings);
@@ -45,7 +45,6 @@ export default class GnomeOcrToolExtension extends Extension {
     }
 
     _launchOverlay() {
-        console.log('[gnome-ocr-tool] Launching OCR overlay');
         if (this._overlay) {
             this._overlay.close();
             this._overlay = null;
@@ -60,7 +59,7 @@ export default class GnomeOcrToolExtension extends Extension {
             },
         });
         this._overlay.open().catch(err => {
-            console.error(`[gnome-ocr-tool] Failed to open overlay: ${err.message}`);
+            console.error(`[screenlens] Failed to open overlay: ${err.message}`);
             this._overlay = null;
         });
     }

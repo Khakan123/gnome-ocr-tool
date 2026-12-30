@@ -20,10 +20,10 @@ function keyControllerHasModifier(ctrl, mask) {
 }
 
 /**
- * PowerToys Text Extractor-style fullscreen overlay for GNOME Shell 49–51:
+ * PowerToys Text Extractor-style fullscreen overlay for GNOME Shell 50–51:
  * - Freezes the screen with Shell.Screenshot.screenshot_stage_to_content().
  * - Dimmed 4-mask backdrop around the clear selection box.
- * - Floating top-center toolbar (Single line, Table, Copy all, New area, Close).
+ * - Floating centered top toolbar (Single line, Table, Copy all, New area, Close).
  * - Hold Shift while dragging to move the selection box.
  * - After releasing the mouse, crops the frozen texture via composite_to_stream,
  *   runs Chrome ScreenAI OCR, and renders interactive word boxes in-place so you
@@ -50,7 +50,7 @@ export class OcrOverlay {
         this._selection = null; // { x, y, width, height }
 
         this._ocrResult = null;
-        this._wordEntries = []; // [{ word, lineIndex, blockId, bbox, actor }]
+        this._wordEntries = [];
         this._selectedIndices = new Set();
         this._selectingWords = false;
         this._wordAnchorIndex = -1;
@@ -73,8 +73,8 @@ export class OcrOverlay {
             this._stageScale = scale || 1;
         } catch (err) {
             this._isOpen = false;
-            console.error(`[gnome-ocr-tool] Screen capture failed: ${err.message}`);
-            Main.notify('GNOME OCR Tool', `Screen capture failed: ${err.message}`);
+            console.error(`[screenlens] Screen capture failed: ${err.message}`);
+            Main.notify('ScreenLens', `Screen capture failed: ${err.message}`);
             this._onClosed?.();
             return;
         }
@@ -94,7 +94,7 @@ export class OcrOverlay {
 
         const tmpPath = GLib.build_filenamev([
             GLib.get_tmp_dir(),
-            `gnome-ocr-tool-${GLib.get_monotonic_time()}.png`,
+            `screenlens-${GLib.get_monotonic_time()}.png`,
         ]);
         const file = Gio.File.new_for_path(tmpPath);
         const stream = file.replace(null, false, Gio.FileCreateFlags.PRIVATE, null);
@@ -131,7 +131,7 @@ export class OcrOverlay {
         const stageH = global.stage.height;
 
         this._container = new St.Widget({
-            name: 'gnome-ocr-overlay',
+            name: 'screenlens-overlay',
             reactive: true,
             can_focus: true,
             x: 0,
@@ -141,7 +141,6 @@ export class OcrOverlay {
             layout_manager: new Clutter.FixedLayout(),
         });
 
-        // Frozen screenshot backdrop
         this._backdrop = new St.Widget({
             x: 0,
             y: 0,
@@ -152,7 +151,6 @@ export class OcrOverlay {
         });
         this._container.add_child(this._backdrop);
 
-        // 4-mask dimming rectangles (PowerToys OverlayPage.xaml style)
         this._topMask = new St.Widget({ style_class: 'ocr-mask', reactive: false });
         this._bottomMask = new St.Widget({ style_class: 'ocr-mask', reactive: false });
         this._leftMask = new St.Widget({ style_class: 'ocr-mask', reactive: false });
@@ -160,7 +158,6 @@ export class OcrOverlay {
         for (const mask of [this._topMask, this._bottomMask, this._leftMask, this._rightMask])
             this._container.add_child(mask);
 
-        // Selection border
         this._selectionBorder = new St.Widget({
             style_class: 'ocr-selection-border',
             reactive: false,
@@ -168,7 +165,6 @@ export class OcrOverlay {
         });
         this._container.add_child(this._selectionBorder);
 
-        // Interactive canvas for drawing the region using Clutter.PanGesture
         this._canvas = new St.Widget({
             x: 0,
             y: 0,
@@ -189,7 +185,6 @@ export class OcrOverlay {
         });
         this._canvas.add_action(panGesture);
 
-        // Right-click anywhere on canvas cancels/closes like PowerToys
         const rightClick = new Clutter.ClickGesture({
             required_button: Clutter.BUTTON_SECONDARY,
         });
@@ -198,7 +193,6 @@ export class OcrOverlay {
 
         this._container.add_child(this._canvas);
 
-        // Layer holding interactive word boxes after OCR completes
         this._wordsLayer = new St.Widget({
             x: 0,
             y: 0,
@@ -209,13 +203,9 @@ export class OcrOverlay {
         });
         this._container.add_child(this._wordsLayer);
 
-        // Floating top-center PowerToys-style toolbar
         this._buildToolbar();
-
-        // Floating action bar anchored near the selection box
         this._buildActionBar();
 
-        // Keyboard handling via Clutter.KeyController (GNOME 50/51)
         const keyController = new Clutter.KeyController();
         keyController.connect('key-press', ctrl => this._onKeyPress(ctrl));
         keyController.connect('key-release', ctrl => this._onKeyRelease(ctrl));
@@ -448,10 +438,6 @@ export class OcrOverlay {
         this._wordAnchorIndex = -1;
     }
 
-    // -----------------------------------------------------------------------
-    // Region drawing via Clutter.PanGesture (with Shift-repositioning)
-    // -----------------------------------------------------------------------
-
     _onPanRecognize(gesture) {
         const origin = gesture.get_begin_centroid_abs();
         const delta = gesture.get_accumulated_delta_abs();
@@ -528,10 +514,6 @@ export class OcrOverlay {
         this._runOcrOnSelection();
     }
 
-    // -----------------------------------------------------------------------
-    // OCR execution & in-place word highlight rendering
-    // -----------------------------------------------------------------------
-
     async _runOcrOnSelection() {
         const seq = ++this._requestSeq;
         const rect = { ...this._selection };
@@ -556,7 +538,6 @@ export class OcrOverlay {
             if (!this._isOpen || seq !== this._requestSeq)
                 return;
 
-            // Offset crop-relative stage coordinates back to full-stage coordinates.
             for (const line of resp.lines || []) {
                 if (line.bbox) {
                     line.bbox.x += rect.x;
@@ -577,7 +558,7 @@ export class OcrOverlay {
         } catch (err) {
             if (!this._isOpen || seq !== this._requestSeq)
                 return;
-            console.error(`[gnome-ocr-tool] OCR failed: ${err.message}`);
+            console.error(`[screenlens] OCR failed: ${err.message}`);
             this._showStatus(`OCR error: ${err.message}`, true);
         }
     }
@@ -603,7 +584,6 @@ export class OcrOverlay {
                     height: Math.max(8, Math.round(bb.height + pad * 2)),
                 });
 
-                // Hover highlight via MotionController
                 const motion = new Clutter.MotionController();
                 motion.connect('enter', () => {
                     actor.add_style_pseudo_class('hover');
@@ -613,14 +593,12 @@ export class OcrOverlay {
                 });
                 actor.add_action(motion);
 
-                // Single click to select (Ctrl+click to toggle, double-click to copy word)
                 const click = new Clutter.ClickGesture({
                     required_button: Clutter.BUTTON_PRIMARY,
                 });
                 click.connect('recognize', () => this._onWordClick(idx));
                 actor.add_action(click);
 
-                // Drag across words to select a range
                 const wordPan = new Clutter.PanGesture({
                     required_button: Clutter.BUTTON_PRIMARY,
                     begin_threshold: 2,
@@ -812,15 +790,11 @@ export class OcrOverlay {
         St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, text);
 
         const preview = text.length > 80 ? `${text.slice(0, 80)}…` : text;
-        Main.notify('Copied text to clipboard', preview.replace(/\n+/g, ' '));
+        Main.notify('ScreenLens', `Copied: ${preview.replace(/\n+/g, ' ')}`);
 
         if (this._settings.get_boolean('auto-close-on-copy'))
             this.close();
     }
-
-    // -----------------------------------------------------------------------
-    // Keyboard handling via Clutter.KeyController
-    // -----------------------------------------------------------------------
 
     _syncModifiers(ctrl) {
         this._shiftHeld = keyControllerHasModifier(ctrl, Clutter.ModifierType.SHIFT_MASK);
@@ -869,7 +843,7 @@ export class OcrOverlay {
         try {
             global.stage.get_grab_actor()?.set_cursor_type(cursorType);
         } catch (_e) {
-            // Ignore on older GNOME Shell versions
+            // Ignore
         }
     }
 
@@ -898,7 +872,7 @@ export class OcrOverlay {
             try {
                 Gio.File.new_for_path(path).delete(null);
             } catch (_e) {
-                // Ignore cleanup failure
+                // Ignore
             }
         }
         this._tempFiles = [];

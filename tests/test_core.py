@@ -1,4 +1,4 @@
-"""Unit tests for the Chrome ScreenAI backend, protobuf decoder, formatter, and daemon."""
+"""Unit tests for the cross-platform ScreenLens core (protobuf, formatter, daemon)."""
 
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ from unittest.mock import MagicMock
 
 from PIL import Image
 
-from backend.formatter import format_ocr_lines
-from backend.ocr_daemon import OcrDaemon
-from backend.screen_ai import BoundingBox, OcrLine, OcrPageResult, OcrWord, parse_visual_annotation
+from core.daemon import OcrDaemon
+from core.formatter import format_ocr_lines
+from core.screen_ai import BoundingBox, OcrLine, OcrPageResult, OcrWord, parse_visual_annotation
 
 
 def _encode_varint(value: int) -> bytes:
@@ -97,16 +97,13 @@ class TestFormatter(unittest.TestCase):
         ]
 
     def test_default_mode_preserves_block_breaks(self) -> None:
-        out = format_ocr_lines(self.lines, mode="default")
-        self.assertEqual(out, "Name\nScore\n\nAlice\n99")
+        self.assertEqual(format_ocr_lines(self.lines, mode="default"), "Name\nScore\n\nAlice\n99")
 
     def test_single_line_mode(self) -> None:
-        out = format_ocr_lines(self.lines, mode="single_line")
-        self.assertEqual(out, "Name Score Alice 99")
+        self.assertEqual(format_ocr_lines(self.lines, mode="single_line"), "Name Score Alice 99")
 
     def test_table_mode_groups_rows_with_tabs(self) -> None:
-        out = format_ocr_lines(self.lines, mode="table")
-        self.assertEqual(out, "Name\tScore\nAlice\t99")
+        self.assertEqual(format_ocr_lines(self.lines, mode="table"), "Name\tScore\nAlice\t99")
 
 
 class TestOcrDaemonProtocol(unittest.TestCase):
@@ -115,9 +112,8 @@ class TestOcrDaemonProtocol(unittest.TestCase):
         ping = daemon.handle_request({"id": 1, "cmd": "ping"})
         self.assertTrue(ping["ok"])
         self.assertEqual(ping["id"], 1)
+        self.assertIn("platform", ping)
 
-        # Inject a mock engine so we can test cropping & HiDPI coordinate mapping
-        # without requiring libchromescreenai.so on CI/dev machines.
         mock_engine = MagicMock()
         mock_engine.ocr_image.return_value = OcrPageResult(
             width=200,
@@ -138,7 +134,6 @@ class TestOcrDaemonProtocol(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             img_path = Path(tmp) / "screen.png"
-            # 2x HiDPI image: 2000x1000 pixels for a 1000x500 logical stage
             Image.new("RGB", (2000, 1000), color=(255, 255, 255)).save(img_path)
 
             resp = daemon.handle_request(
@@ -154,13 +149,10 @@ class TestOcrDaemonProtocol(unittest.TestCase):
 
         self.assertTrue(resp["ok"])
         self.assertEqual(resp["text"], "OCR test")
-        # Crop in pixels should be 2x stage coords: (200, 100, 200, 100)
         self.assertEqual(resp["crop_px"], {"x": 200, "y": 100, "width": 200, "height": 100})
-        # Word 0 at crop pixel (20, 30, 50, 24) -> stage coords (100 + 10, 50 + 15, 25, 12)
         w0 = resp["lines"][0]["words"][0]
         self.assertEqual(w0["text"], "OCR")
         self.assertEqual(w0["bbox"], {"x": 110.0, "y": 65.0, "width": 25.0, "height": 12.0})
-        # Ensure response is JSON-serializable
         json.dumps(resp)
 
 

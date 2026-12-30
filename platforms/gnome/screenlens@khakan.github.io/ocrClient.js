@@ -2,8 +2,8 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 /**
- * Manages a long-lived Python ScreenAI OCR daemon over stdin/stdout JSON lines.
- * Keeping the worker alive avoids reloading libchromescreenai.so on every capture.
+ * Manages a long-lived Python ScreenAI OCR daemon (`python3 -m core.daemon --serve`)
+ * over stdin/stdout JSON lines so libchromescreenai.so stays warm in memory.
  */
 export class OcrClient {
     constructor(extensionPath, settings) {
@@ -22,13 +22,13 @@ export class OcrClient {
         if (this._proc)
             return;
 
-        const backendDir = GLib.build_filenamev([this._extensionPath, 'backend']);
+        const coreDir = GLib.build_filenamev([this._extensionPath, 'core']);
         const scriptFile = Gio.File.new_for_path(
-            GLib.build_filenamev([backendDir, 'ocr_daemon.py'])
+            GLib.build_filenamev([coreDir, 'daemon.py'])
         );
         if (!scriptFile.query_exists(null)) {
             throw new Error(
-                `OCR backend not found at ${scriptFile.get_path()}. Re-run install.sh.`
+                `OCR core not found at ${scriptFile.get_path()}. Re-run platforms/gnome/install.sh.`
             );
         }
 
@@ -44,9 +44,9 @@ export class OcrClient {
 
         const customDir = this._settings?.get_string('screen-ai-dir')?.trim();
         if (customDir)
-            launcher.setenv('GNOME_OCR_SCREEN_AI_DIR', customDir, true);
+            launcher.setenv('SCREENLENS_SCREEN_AI_DIR', customDir, true);
 
-        const argv = ['python3', '-m', 'backend.ocr_daemon', '--serve'];
+        const argv = ['python3', '-m', 'core.daemon', '--serve'];
         this._proc = launcher.spawnv(argv);
         this._stdin = this._proc.get_stdin_pipe();
         this._stdout = new Gio.DataInputStream({
@@ -103,7 +103,7 @@ export class OcrClient {
                                 entry.reject(new Error(msg.error || 'Unknown OCR error'));
                         }
                     } catch (err) {
-                        console.warn(`[gnome-ocr-tool] Invalid JSON from daemon: ${err.message}`);
+                        console.warn(`[screenlens] Invalid JSON from daemon: ${err.message}`);
                     }
                 }
 

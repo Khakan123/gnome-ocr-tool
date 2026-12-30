@@ -4,6 +4,18 @@ __pycache__/
 .venv/
 venv/
 *.egg-info/
-extension/*/schemas/gschemas.compiled
-extension/*/backend/
 .DS_Store
+
+# GNOME build artifacts
+platforms/gnome/*/schemas/gschemas.compiled
+platforms/gnome/*/core/
+
+# macOS / Xcode build artifacts
+platforms/macos/.build/
+platforms/macos/.swiftpm/
+*.xcodeproj/xcuserdata/
+
+# Windows / .NET build artifacts
+platforms/windows/bin/
+platforms/windows/obj/
+*.user

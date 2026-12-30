@@ -4,7 +4,7 @@ import Gtk from 'gi://Gtk';
 
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-export default class GnomeOcrToolPrefs extends ExtensionPreferences {
+export default class ScreenLensPrefs extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
 
@@ -18,7 +18,6 @@ export default class GnomeOcrToolPrefs extends ExtensionPreferences {
             description: 'Configure default OCR formatting and overlay behavior.',
         });
 
-        // Default formatting mode
         const modes = ['default', 'single_line', 'table'];
         const modeLabels = new Gtk.StringList({
             strings: ['Default (preserve lines)', 'Single line', 'Table (tab-separated)'],
@@ -33,7 +32,6 @@ export default class GnomeOcrToolPrefs extends ExtensionPreferences {
         });
         behaviorGroup.add(modeRow);
 
-        // Auto-close on copy
         const autoCloseRow = new Adw.SwitchRow({
             title: 'Close overlay after copying',
             subtitle: 'Dismiss the capture overlay automatically once text is copied',
@@ -46,7 +44,6 @@ export default class GnomeOcrToolPrefs extends ExtensionPreferences {
         );
         behaviorGroup.add(autoCloseRow);
 
-        // Shortcut
         const shortcutEntry = new Adw.EntryRow({
             title: 'Activation shortcut',
             text: settings.get_strv('shortcut')[0] || '<Super><Shift>t',
@@ -60,11 +57,10 @@ export default class GnomeOcrToolPrefs extends ExtensionPreferences {
 
         page.add(behaviorGroup);
 
-        // ScreenAI Engine settings
         const engineGroup = new Adw.PreferencesGroup({
             title: 'Chrome ScreenAI Engine',
             description:
-                'Leave blank to auto-detect from Chrome/Chromium or ~/.local/share/gnome-ocr-tool/screen_ai.',
+                'Leave blank to auto-detect from Chrome/Chromium or ~/.local/share/screenlens/screen_ai.',
         });
 
         const dirRow = new Adw.EntryRow({

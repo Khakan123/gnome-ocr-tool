@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""One-time setup helper for Chrome's ScreenAI component on Linux.
+"""One-time cross-platform setup helper for Chrome's ScreenAI component.
 
-Copies ``libchromescreenai.so`` + model files from an installed Chrome/Chromium/Brave
-profile into ``~/.local/share/gnome-ocr-tool/screen_ai/<version>`` and compiles
-``_chromium_stubs.so``.
+Copies the ScreenAI library + models from Chrome/Chromium/Brave/Edge into
+ScreenLens's own data directory and (on Linux) compiles ``_chromium_stubs.so``.
 """
 
 from __future__ import annotations
@@ -24,7 +23,7 @@ from .screen_ai import (
 
 
 def copy_screen_ai_from_browser(source_dir: Path | None = None) -> Path:
-    """Copy the ScreenAI component directory into XDG data dir."""
+    """Copy the ScreenAI component directory into ScreenLens's data dir."""
     src = find_screen_ai_dir(source_dir)
     dest_root = default_data_dir()
     dest = dest_root / src.name
@@ -37,14 +36,17 @@ def copy_screen_ai_from_browser(source_dir: Path | None = None) -> Path:
         print(f"ScreenAI already installed at {dest}")
 
     stubs = ensure_chromium_stubs(dest)
-    print(f"Chromium stubs ready at {stubs}")
+    if stubs is not None:
+        print(f"Chromium stubs ready at {stubs}")
     return dest
 
 
 def print_status() -> int:
-    """Print diagnostic status for ScreenAI discovery and compiler availability."""
-    compiler = find_c_compiler()
-    print(f"C compiler: {compiler or 'NOT FOUND (install gcc or clang)'}")
+    """Print diagnostic status for ScreenAI discovery and OS prerequisites."""
+    print(f"Platform: {sys.platform}")
+    if sys.platform == "linux":
+        compiler = find_c_compiler()
+        print(f"C compiler: {compiler or 'NOT FOUND (install gcc or clang)'}")
     try:
         found = find_screen_ai_dir()
         print(f"ScreenAI dir: {found}")
@@ -60,13 +62,13 @@ def print_status() -> int:
             "  1. Open Google Chrome or Chromium\n"
             "  2. Visit chrome://components\n"
             "  3. Find 'Screen AI' and click 'Check for update'\n"
-            "  4. Re-run: python3 -m backend.setup_screen_ai"
+            "  4. Re-run: python3 -m core.setup_screen_ai"
         )
         return 1
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Set up Chrome ScreenAI for gnome-ocr-tool.")
+    parser = argparse.ArgumentParser(description="Set up Chrome ScreenAI for ScreenLens.")
     parser.add_argument("--source", type=Path, help="Explicit path to a ScreenAI component directory")
     parser.add_argument("--status", action="store_true", help="Only check installation status")
     args = parser.parse_args(argv)

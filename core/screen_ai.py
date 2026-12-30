@@ -1,7 +1,12 @@
-"""Direct ctypes interface to Chrome's ScreenAI OCR shared library on Linux.
+"""Cross-platform ctypes interface to Chrome's ScreenAI OCR library.
+
+Supports:
+- Linux   (``libchromescreenai.so`` + compiled ``_chromium_stubs.so``)
+- macOS   (``libchromescreenai.so``)
+- Windows (``chrome_screen_ai.dll``)
 
 Adapted from sergiocorreia/clv-locro (MIT License, Copyright (c) 2026 Sergio Correia).
-Calls ``libchromescreenai.so`` directly without launching a browser window and decodes
+Calls Chrome's ScreenAI binary directly without launching a browser window and decodes
 the returned ``chrome_screen_ai.VisualAnnotation`` protobuf into structured lines,
 words, and pixel bounding boxes.
 """
@@ -23,11 +28,17 @@ from PIL import Image
 
 log = logging.getLogger(__name__)
 
-LIB_NAME = "libchromescreenai.so"
+if sys.platform == "win32":
+    LIB_NAME = "chrome_screen_ai.dll"
+elif sys.platform in ("linux", "darwin"):
+    LIB_NAME = "libchromescreenai.so"
+else:
+    raise RuntimeError(f"Unsupported platform for ScreenAI: {sys.platform}")
+
 _STUBS_NAME = "_chromium_stubs.so"
 
-# libchromescreenai.so references 4 Chromium-internal symbols that are never
-# invoked during OCR, but the dynamic linker requires them to be defined.
+# On Linux, libchromescreenai.so references 4 Chromium-internal symbols that are
+# never invoked during OCR, but the dynamic linker requires them to be defined.
 _STUBS_SOURCE = """\
 #include <stddef.h>
 void *unsupported_gzopen(const char *path, const char *mode) { return NULL; }
@@ -83,23 +94,58 @@ class OcrPageResult:
 
 
 # ---------------------------------------------------------------------------
-# Path discovery
+# Cross-platform path discovery
 # ---------------------------------------------------------------------------
 
 
 def default_data_dir() -> Path:
-    """Return XDG data directory for gnome-ocr-tool ScreenAI models."""
+    """Return the platform-standard data directory for ScreenLens ScreenAI models."""
+    home = Path.home()
+    if sys.platform == "win32":
+        local = os.environ.get("LOCALAPPDATA")
+        base = Path(local) if local else home / "AppData" / "Local"
+        return base / "ScreenLens" / "screen_ai"
+    if sys.platform == "darwin":
+        return home / "Library" / "Application Support" / "ScreenLens" / "screen_ai"
     xdg = os.environ.get("XDG_DATA_HOME")
-    base = Path(xdg) if xdg else Path.home() / ".local" / "share"
-    return base / "gnome-ocr-tool" / "screen_ai"
+    base = Path(xdg) if xdg else home / ".local" / "share"
+    return base / "screenlens" / "screen_ai"
 
 
 def candidate_component_bases() -> list[Path]:
-    """Return directories where ScreenAI versions may already be installed."""
+    """Return candidate directories where ScreenAI may already exist on this OS."""
     home = Path.home()
+    if sys.platform == "win32":
+        local = Path(os.environ.get("LOCALAPPDATA") or (home / "AppData" / "Local"))
+        return [
+            default_data_dir(),
+            local / "locro",
+            local / "Google" / "Chrome" / "User Data" / "screen_ai",
+            local / "Google" / "Chrome Beta" / "User Data" / "screen_ai",
+            local / "Google" / "Chrome SxS" / "User Data" / "screen_ai",
+            local / "Chromium" / "User Data" / "screen_ai",
+            local / "BraveSoftware" / "Brave-Browser" / "User Data" / "screen_ai",
+            local / "Microsoft" / "Edge" / "User Data" / "screen_ai",
+        ]
+
+    if sys.platform == "darwin":
+        app_support = home / "Library" / "Application Support"
+        return [
+            default_data_dir(),
+            app_support / "locro",
+            app_support / "Google" / "Chrome" / "screen_ai",
+            app_support / "Google" / "Chrome Beta" / "screen_ai",
+            app_support / "Google" / "Chrome Canary" / "screen_ai",
+            app_support / "Chromium" / "screen_ai",
+            app_support / "BraveSoftware" / "Brave-Browser" / "screen_ai",
+            app_support / "Microsoft Edge" / "screen_ai",
+        ]
+
+    # Linux
     xdg = Path(os.environ["XDG_DATA_HOME"]) if os.environ.get("XDG_DATA_HOME") else home / ".local" / "share"
     return [
         default_data_dir(),
+        xdg / "gnome-ocr-tool" / "screen_ai",
         xdg / "locro",
         home / ".config" / "google-chrome" / "screen_ai",
         home / ".config" / "google-chrome-beta" / "screen_ai",
@@ -113,8 +159,8 @@ def candidate_component_bases() -> list[Path]:
 
 
 def find_screen_ai_dir(explicit_dir: str | Path | None = None) -> Path:
-    """Locate the newest version directory containing ``libchromescreenai.so``."""
-    env_dir = os.environ.get("GNOME_OCR_SCREEN_AI_DIR")
+    """Locate the newest version directory containing the ScreenAI shared library."""
+    env_dir = os.environ.get("SCREENLENS_SCREEN_AI_DIR") or os.environ.get("GNOME_OCR_SCREEN_AI_DIR")
     for candidate in (explicit_dir, env_dir):
         if not candidate:
             continue
@@ -136,20 +182,22 @@ def find_screen_ai_dir(explicit_dir: str | Path | None = None) -> Path:
                 return child
 
     raise FileNotFoundError(
-        "Chrome ScreenAI library (libchromescreenai.so) not found.\n"
+        f"Chrome ScreenAI library ({LIB_NAME}) not found.\n"
         "To set it up:\n"
-        "  1. Open Google Chrome or Chromium and go to chrome://components\n"
+        "  1. Open Google Chrome or Chromium and visit chrome://components\n"
         "  2. Find 'Screen AI' and click 'Check for update'\n"
-        "  3. Run: python3 backend/setup_screen_ai.py"
+        "  3. Run: python3 -m core.setup_screen_ai"
     )
 
 
 # ---------------------------------------------------------------------------
-# Chromium stub compilation & native stderr suppression
+# Linux Chromium stubs & native stderr suppression
 # ---------------------------------------------------------------------------
 
 
 def find_c_compiler() -> str | None:
+    if sys.platform != "linux":
+        return None
     for compiler in ("cc", "gcc", "clang"):
         found = shutil.which(compiler)
         if found:
@@ -157,13 +205,15 @@ def find_c_compiler() -> str | None:
     return None
 
 
-def ensure_chromium_stubs(model_dir: Path) -> Path:
+def ensure_chromium_stubs(model_dir: Path) -> Path | None:
     """Compile (once) and preload the Chromium stub shared library on Linux."""
     global _stubs_loaded
+    if sys.platform != "linux":
+        return None
+
     stubs_dir = default_data_dir()
     stubs_dir.mkdir(parents=True, exist_ok=True)
 
-    # Prefer placing stubs in our writable data dir so Chrome's dir stays untouched.
     stubs_path = model_dir / _STUBS_NAME
     if not stubs_path.exists():
         stubs_path = stubs_dir / _STUBS_NAME
@@ -172,8 +222,8 @@ def ensure_chromium_stubs(model_dir: Path) -> Path:
         compiler = find_c_compiler()
         if not compiler:
             raise RuntimeError(
-                "A C compiler (gcc or clang) is required once to build "
-                f"{_STUBS_NAME} for libchromescreenai.so. "
+                "A C compiler (gcc or clang) is required once on Linux to build "
+                f"{_STUBS_NAME} for {LIB_NAME}. "
                 "Install gcc (e.g. 'sudo dnf install gcc' or 'sudo apt install gcc') "
                 "and run setup again."
             )
@@ -184,7 +234,7 @@ def ensure_chromium_stubs(model_dir: Path) -> Path:
             check=True,
         )
 
-    if not _stubs_loaded and sys.platform == "linux":
+    if not _stubs_loaded:
         ctypes.CDLL(str(stubs_path), mode=os.RTLD_LAZY | ctypes.RTLD_GLOBAL)
         _stubs_loaded = True
     return stubs_path
@@ -201,18 +251,27 @@ def _suppress_native_stderr() -> None:
         os.environ.setdefault(var, "3")
 
     sys.stderr.flush()
-    ctypes.CDLL(None).fflush(None)
+    try:
+        if sys.platform == "win32":
+            ctypes.cdll.msvcrt.fflush(None)
+        else:
+            ctypes.CDLL(None).fflush(None)
+    except Exception:
+        pass
 
-    saved_err = os.dup(2)
-    devnull_fd = os.open(os.devnull, os.O_WRONLY)
-    os.dup2(devnull_fd, 2)
-    os.close(devnull_fd)
+    try:
+        saved_err = os.dup(2)
+        devnull_fd = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull_fd, 2)
+        os.close(devnull_fd)
 
-    real_stderr = os.fdopen(saved_err, "w", closefd=False)
-    for handler in logging.root.handlers:
-        if isinstance(handler, logging.StreamHandler) and handler.stream is sys.stderr:
-            handler.stream = real_stderr
-    sys.stderr = real_stderr
+        real_stderr = os.fdopen(saved_err, "w", closefd=False)
+        for handler in logging.root.handlers:
+            if isinstance(handler, logging.StreamHandler) and handler.stream is sys.stderr:
+                handler.stream = real_stderr
+        sys.stderr = real_stderr
+    except OSError:
+        pass
 
 
 # ---------------------------------------------------------------------------
@@ -251,7 +310,7 @@ def _get_file_content_cb(path: ctypes.c_char_p, buf_size: int, buf: ctypes.c_voi
 
 
 # ---------------------------------------------------------------------------
-# SkBitmap struct layout (64-bit x86_64)
+# SkBitmap struct layout (64-bit)
 # ---------------------------------------------------------------------------
 
 _kBGRA_8888 = 6
@@ -443,7 +502,7 @@ def parse_visual_annotation(data: bytes) -> list[OcrLine]:
 
 
 class ScreenAIEngine:
-    """Persistent wrapper around ``libchromescreenai.so``."""
+    """Persistent wrapper around Chrome's ScreenAI shared library."""
 
     def __init__(
         self,
@@ -508,7 +567,10 @@ class ScreenAIEngine:
         work = img
         if max(orig_w, orig_h) > self._max_dim:
             scale = self._max_dim / max(orig_w, orig_h)
-            work = img.resize((max(1, int(orig_w * scale)), max(1, int(orig_h * scale))), Image.LANCZOS)
+            work = img.resize(
+                (max(1, int(orig_w * scale)), max(1, int(orig_h * scale))),
+                Image.LANCZOS,
+            )
 
         work = work.convert("RGBA")
         w, h = work.size
@@ -527,7 +589,6 @@ class ScreenAIEngine:
 
         lines = parse_visual_annotation(raw)
 
-        # Map coordinates back to original image pixel space if resized.
         inv_scale = 1.0 / scale
         if inv_scale != 1.0:
             for ln in lines:
@@ -542,12 +603,10 @@ class ScreenAIEngine:
                     wd.bounding_box.width *= inv_scale
                     wd.bounding_box.height *= inv_scale
 
-        # Ensure every line has at least one selectable word fallback if words list is empty.
         for ln in lines:
             if not ln.words and ln.text.strip() and ln.bounding_box:
                 ln.words = [OcrWord(text=ln.text.strip(), bounding_box=ln.bounding_box)]
 
-        # Order lines naturally by block, then top-to-bottom, left-to-right.
         blocks_map: dict[int, list[OcrLine]] = defaultdict(list)
         for ln in lines:
             blocks_map[ln.block_id].append(ln)

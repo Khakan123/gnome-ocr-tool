@@ -1,0 +1,9 @@
+{
+  "uuid": "screenlens@khakan.github.io",
+  "name": "ScreenLens",
+  "description": "PowerToys Text Extractor-style screen OCR powered locally by Chrome ScreenAI. Drag a region to extract text and select/copy words in-place.",
+  "shell-version": ["50", "51"],
+  "settings-schema": "org.gnome.shell.extensions.screenlens",
+  "url": "https://github.com/Khakan123/screenlens",
+  "version": 2
+}
