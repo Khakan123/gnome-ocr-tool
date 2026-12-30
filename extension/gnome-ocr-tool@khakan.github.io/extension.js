@@ -24,13 +24,21 @@ export default class GnomeOcrToolExtension extends Extension {
             style_class: 'system-status-icon',
         });
         this._indicator.add_child(icon);
-        const clickGesture = new Clutter.ClickGesture({
-            required_button: Clutter.BUTTON_PRIMARY,
-        });
-        clickGesture.connect('recognize', () => {
-            this._launchOverlay();
-        });
-        this._indicator.add_action(clickGesture);
+        if (this._indicator._clickGesture) {
+            this._indicator._clickGesture.connect('recognize', () => {
+                const btn = this._indicator._clickGesture.get_button?.() ?? Clutter.BUTTON_PRIMARY;
+                if (btn === Clutter.BUTTON_PRIMARY)
+                    this._launchOverlay();
+            });
+        } else {
+            const clickGesture = new Clutter.ClickGesture({
+                required_button: Clutter.BUTTON_PRIMARY,
+            });
+            clickGesture.connect('recognize', () => {
+                this._launchOverlay();
+            });
+            this._indicator.add_action(clickGesture);
+        }
 
         Main.panel.addToStatusArea(this.uuid, this._indicator);
 
@@ -44,6 +52,7 @@ export default class GnomeOcrToolExtension extends Extension {
     }
 
     _launchOverlay() {
+        console.log('[gnome-ocr-tool] Launching OCR overlay');
         if (this._overlay) {
             this._overlay.close();
             this._overlay = null;

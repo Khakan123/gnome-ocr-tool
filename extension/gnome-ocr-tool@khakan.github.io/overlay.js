@@ -54,6 +54,8 @@ export class OcrOverlay {
         this._selectedIndices = new Set();
         this._selectingWords = false;
         this._wordAnchorIndex = -1;
+        this._lastWordClickIdx = -1;
+        this._lastWordClickTime = 0;
         this._requestSeq = 0;
     }
 
@@ -610,25 +612,12 @@ export class OcrOverlay {
                 });
                 actor.add_action(motion);
 
-                // Single click to select (Ctrl+click to toggle)
+                // Single click to select (Ctrl+click to toggle, double-click to copy word)
                 const click = new Clutter.ClickGesture({
                     required_button: Clutter.BUTTON_PRIMARY,
                 });
                 click.connect('recognize', () => this._onWordClick(idx));
                 actor.add_action(click);
-
-                // Double click to copy that single word immediately
-                const dblClick = new Clutter.ClickGesture({
-                    required_button: Clutter.BUTTON_PRIMARY,
-                    n_clicks_required: 2,
-                });
-                dblClick.connect('recognize', () => {
-                    this._selectedIndices.clear();
-                    this._selectedIndices.add(idx);
-                    this._refreshWordStyles();
-                    this._copyText(false);
-                });
-                actor.add_action(dblClick);
 
                 // Drag across words to select a range
                 const wordPan = new Clutter.PanGesture({
@@ -663,6 +652,19 @@ export class OcrOverlay {
     }
 
     _onWordClick(idx) {
+        const now = GLib.get_monotonic_time();
+        if (idx === this._lastWordClickIdx && (now - this._lastWordClickTime) < 400_000) {
+            this._lastWordClickIdx = -1;
+            this._lastWordClickTime = 0;
+            this._selectedIndices.clear();
+            this._selectedIndices.add(idx);
+            this._refreshWordStyles();
+            this._copyText(false);
+            return;
+        }
+        this._lastWordClickIdx = idx;
+        this._lastWordClickTime = now;
+
         if (this._ctrlHeld) {
             if (this._selectedIndices.has(idx))
                 this._selectedIndices.delete(idx);
