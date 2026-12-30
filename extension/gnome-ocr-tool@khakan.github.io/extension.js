@@ -1,4 +1,3 @@
-import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
@@ -23,22 +22,16 @@ export default class GnomeOcrToolExtension extends Extension {
             icon_name: 'scanner-symbolic',
             style_class: 'system-status-icon',
         });
-        this._indicator.add_child(icon);
-        if (this._indicator._clickGesture) {
-            this._indicator._clickGesture.connect('recognize', () => {
-                const btn = this._indicator._clickGesture.get_button?.() ?? Clutter.BUTTON_PRIMARY;
-                if (btn === Clutter.BUTTON_PRIMARY)
-                    this._launchOverlay();
-            });
-        } else {
-            const clickGesture = new Clutter.ClickGesture({
-                required_button: Clutter.BUTTON_PRIMARY,
-            });
-            clickGesture.connect('recognize', () => {
-                this._launchOverlay();
-            });
-            this._indicator.add_action(clickGesture);
-        }
+        const button = new St.Button({
+            reactive: true,
+            can_focus: true,
+            track_hover: true,
+            child: icon,
+        });
+        button.connect('clicked', () => {
+            this._launchOverlay();
+        });
+        this._indicator.add_child(button);
 
         Main.panel.addToStatusArea(this.uuid, this._indicator);
 
