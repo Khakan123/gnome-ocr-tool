@@ -23,9 +23,8 @@ export default class GnomeOcrToolExtension extends Extension {
             style_class: 'system-status-icon',
         });
         this._indicator.add_child(icon);
-        this._indicator.connect('button-press-event', () => {
+        this._indicator.connect('clicked', () => {
             this._launchOverlay();
-            return true;
         });
 
         Main.panel.addToStatusArea(this.uuid, this._indicator);
