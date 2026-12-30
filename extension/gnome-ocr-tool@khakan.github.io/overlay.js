@@ -236,7 +236,6 @@ export class OcrOverlay {
         this._toolbar = new St.BoxLayout({
             style_class: 'ocr-toolbar',
             reactive: true,
-            vertical: false,
         });
 
         this._singleLineBtn = this._makeToolbarButton(
