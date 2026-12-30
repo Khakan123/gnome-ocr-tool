@@ -2,7 +2,7 @@
   "uuid": "gnome-ocr-tool@khakan.github.io",
   "name": "GNOME OCR Tool",
   "description": "PowerToys Text Extractor-style screen OCR powered by Chrome ScreenAI. Drag a region to extract text and select/copy words in-place.",
-  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
+  "shell-version": ["50", "51"],
   "settings-schema": "org.gnome.shell.extensions.gnome-ocr-tool",
   "url": "https://github.com/Khakan123/gnome-ocr-tool",
   "version": 1

@@ -2,7 +2,7 @@
 
 # gnome-ocr-tool
 
-A GNOME Shell extension (GNOME 45–51) that brings a **Windows PowerToys Text Extractor**-style screen OCR overlay to Linux, powered locally by **Google Chrome's ScreenAI** OCR engine (no browser window required).
+A GNOME Shell extension (GNOME 50–51, tested on 51.1) that brings a **Windows PowerToys Text Extractor**-style screen OCR overlay to Linux, powered locally by **Google Chrome's ScreenAI** OCR engine (no browser window required).
 
 ## Features
 
